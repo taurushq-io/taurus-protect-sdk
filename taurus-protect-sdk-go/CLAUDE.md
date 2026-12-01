@@ -11,7 +11,8 @@
 ./build.sh           # Default: build + unit tests
 ./build.sh unit      # Unit tests only
 ./build.sh build     # Build only
-./build.sh lint      # golangci-lint
+./build.sh lint      # golangci-lint, pinned (GOLANGCI_LINT_VERSION in build.sh)
+./build.sh vuln      # govulncheck: fails on a reachable known vulnerability (stdlib included)
 ./build.sh generate  # OpenAPI + protobuf code generation
 ./build.sh clean     # Clean artifacts
 ./build.sh e2e       # Run E2E tests (requires API access)
@@ -312,9 +313,9 @@ Integration test failures (e.g., "cannot unmarshal array") are typically API sch
 
 ## Lint and cross-compilation gates
 
-`./build.sh lint` runs `golangci-lint run` against `.golangci.yml` (which relaxes `errcheck` and a few
-`staticcheck` checks for `_test.go` only — production code stays strictly linted). It reports **0 issues**;
-keep it there.
+`./build.sh lint` runs golangci-lint, at the version pinned in `build.sh` (via `go run`, never a local
+binary), against `.golangci.yml` (which relaxes `errcheck` and a few `staticcheck` checks for `_test.go`
+only — production code stays strictly linted). It reports **0 issues**; keep it there.
 
 **Also build for 32-bit.** `GOARCH=386 go build ./pkg/...` caught a real break: `n > math.MaxUint32` with
 `n int` does not compile where `int` is 32 bits. Compare in `uint64` (`uint64(n) > math.MaxUint32`).
@@ -581,7 +582,18 @@ offset into a negative on caller-supplied values; `TestOffsetPaginationNeverOver
 All safe pointer helpers consolidated in `pkg/protect/mapper/helpers.go`.
 
 ### Go Module Version Policy
-Target oldest supported Go version (1.21+). Remove `toolchain` directive when lowering.
+The `go` line of `go.mod` is a **security floor, not a compatibility floor**: it is the only version
+constraint that applies to applications importing the SDK (a `toolchain` line is ignored outside this
+module, so do not add one). Keep it at the oldest **supported** release (the two latest majors) that
+carries every standard-library fix the SDK reaches — a patch release such as `go 1.26.11`, not `go 1.26`.
+Was `go 1.24` until 2026-12-01: govulncheck then found 25 reachable stdlib advisories (net/http,
+crypto/tls, crypto/x509, net/url …) on Go 1.24.13 and none on 1.26.11.
+
+- `./build.sh vuln` runs govulncheck (pinned) from the module directory, so it scans the stdlib of the
+  `go`-line release; a failure listing advisories → raise the `go` line to the release that fixes them.
+- `build.sh` reads `MIN_GO_VERSION` from `go.mod`; the two READMEs (this one, line "Prerequisites",
+  and the repo-root requirements line + version table) state it by hand — keep all three in step.
+- Never lower it to widen compatibility.
 
 ### Request Body Preservation in Transport
 Read and restore `req.Body` before cloning -- cloning consumes the body, breaking retry middleware. Pattern: `ReadAll` -> reset original with `NopCloser(NewReader)` -> clone with fresh `NopCloser(NewReader)`.

@@ -97,8 +97,9 @@ Baselines measured against committed `main`/`master` (see `CLAUDE.local.md` for 
 | Java Checkstyle | `mvn checkstyle:check -pl client` | **0 — a real gate; do not break it** |
 | Java PMD | `mvn pmd:check -pl client` | **0 — a real gate since 2026-09-10** (was 10; all of it unused imports, unnecessary FQNs and two unchained causes) |
 | Java SpotBugs | `mvn spotbugs:check -pl client` (**no `-o`**) | 0 bugs |
-| Go | `go build ./... && go vet ./...` (whole module — see below) `&& golangci-lint run` | 0 issues |
+| Go | `go build ./... && go vet ./...` (whole module — see below) `&& ./build.sh lint` (golangci-lint v2.15.0, pinned in `build.sh`; never a local binary) | 0 issues |
 | Go 32-bit | `GOARCH=386 go build ./pkg/...` | worth checking; a `math.MaxUint32` compare broke it once |
+| Go vulnerabilities | `./build.sh vuln` (govulncheck v1.10.0, stdlib of the `go.mod` release) | 0 reachable at `go 1.26.11` — a failure means raise the `go` line (see the Go `CLAUDE.md`, "Go Module Version Policy") |
 | TS types | `npx tsc --noEmit` | clean — but **does not cover `tests/`** (see the TS CLAUDE.md) |
 | TS ESLint | `npx eslint src --ext .ts` | was **dead** (deps + `lint` script declared, no config); `.eslintrc.json` now exists |
 | Python lint | `./build.sh lint` | **abandoned: 96 files fail flake8, 3008 mypy errors.** Never expect green; don't reformat the repo to chase it |

@@ -217,7 +217,7 @@ if err != nil {
 # Run a single integration test by name pattern
 ./build.sh integration-one TestListWallets
 
-# Run linter (requires golangci-lint)
+# Run golangci-lint (pinned release, fetched on first use; no install needed)
 ./build.sh lint
 
 # Code generation (OpenAPI + protobuf)
@@ -242,8 +242,8 @@ go test -cover ./...
 # Run specific package tests
 go test ./pkg/protect/...
 
-# Run linting
-golangci-lint run
+# Run linting (the release build.sh pins; a locally installed one may differ)
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
 ```
 
 ### Code Generation

@@ -1,0 +1,5 @@
+# Keep LF line endings on checkout, whatever core.autocrlf says (Git for Windows defaults to
+# CRLF). With CRLF, bash fails on the first line of a script ("bash\r: No such file") and
+# taurus-protect-sdk-go/build.sh would read its minimum Go version from go.mod with a "\r".
+*.sh    text eol=lf
+go.mod  text eol=lf

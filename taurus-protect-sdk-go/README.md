@@ -19,7 +19,7 @@ A Go SDK for interacting with the Taurus-PROTECT API, providing secure cryptocur
 
 ### Prerequisites
 
-- Go 1.24 or higher
+- Go 1.26.11 or higher (a supported Go release with current security fixes)
 - Go modules enabled
 
 ### Installation
@@ -290,8 +290,11 @@ See [Usage Examples](docs/USAGE_EXAMPLES.md) for comprehensive examples.
 # Run unit tests only
 ./build.sh unit
 
-# Run linter (requires golangci-lint)
+# Run golangci-lint (pinned release, fetched on first use; no install needed)
 ./build.sh lint
+
+# Report reachable known vulnerabilities (govulncheck, stdlib included)
+./build.sh vuln
 
 # Code generation (OpenAPI + protobuf)
 ./build.sh generate

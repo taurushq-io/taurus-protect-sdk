@@ -5,8 +5,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# Minimum Go version
-MIN_GO_VERSION="1.24"
+# Minimum Go version: the `go` line of go.mod, which is the only version constraint that
+# applies to applications importing the SDK. It is a patch release on purpose (the oldest
+# supported release carrying every standard-library fix the SDK reaches); `./build.sh vuln`
+# is what says when it must be raised again.
+MIN_GO_VERSION="$(awk '$1 == "go" { print $2; exit }' go.mod)"
+
+# Analysers, pinned and fetched through the module proxy, so every developer runs the same
+# release against .golangci.yml whatever is (or is not) installed on their machine.
+GOVULNCHECK_VERSION="v1.10.0"
+GOLANGCI_LINT_VERSION="v2.15.0"
 
 # Colors for output
 RED='\033[0;31m'
@@ -26,7 +34,7 @@ check_go_version() {
     fi
 
     local version
-    version=$(go version | grep -oE 'go[0-9]+\.[0-9]+' | sed 's/go//')
+    version=$(go version | grep -oE 'go[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1 | sed 's/go//')
     if [[ "$(printf '%s\n' "$MIN_GO_VERSION" "$version" | sort -V | head -n1)" != "$MIN_GO_VERSION" ]]; then
         error "Go $MIN_GO_VERSION or higher is required (found $version)"
     fi
@@ -94,15 +102,36 @@ run_single_e2e_test() {
     info "Test completed"
 }
 
-# Run linter
+# Run a pinned Go tool with the toolchain this module selects (go.mod's release, or a newer
+# local one). `go run pkg@version` would otherwise pick a toolchain from the TOOL's go.mod, and
+# an analyser built with an older Go than the module's refuses it or misreads its stdlib
+# (golangci-lint: "the Go language version used to build golangci-lint is lower than the
+# targeted Go version").
+run_tool() {
+    local toolchain
+    toolchain="$(go env GOVERSION)"
+    GOTOOLCHAIN="$toolchain" go run "$@"
+}
+
+# Run golangci-lint against .golangci.yml. Never skipped: a missing or differently-versioned
+# local binary used to turn this gate into a warning (a v1 binary cannot even read the v2
+# config), so the pinned release is always used.
 lint() {
-    if command -v golangci-lint &> /dev/null; then
-        info "Running linter..."
-        golangci-lint run
-        info "Lint completed"
-    else
-        warn "golangci-lint not installed, skipping lint"
-    fi
+    info "Running golangci-lint ${GOLANGCI_LINT_VERSION} with $(go version)..."
+    run_tool "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}" run ./...
+    info "Lint completed: 0 issues"
+}
+
+# Report known vulnerabilities the SDK's code reaches, in its dependencies AND in the standard
+# library of the Go release running the scan. Run from the module directory, so the go command
+# switches to at least the go.mod release (GOTOOLCHAIN=auto) or refuses (GOTOOLCHAIN=local):
+# the stdlib findings are those of the minimum we ship. govulncheck exits 3 when a
+# vulnerability is reachable, so this fails the build; raise the `go` line in go.mod to the
+# release that fixes it.
+vuln() {
+    info "Running govulncheck ${GOVULNCHECK_VERSION} with $(go version)..."
+    run_tool "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...
+    info "No reachable vulnerability"
 }
 
 # Run code generation
@@ -152,7 +181,8 @@ Commands:
     integration-one <pattern>  Run a single integration test matching pattern (regex)
     e2e                Run E2E tests (requires API access)
     e2e-one <pattern>  Run a single E2E test matching pattern (regex)
-    lint               Run golangci-lint (if installed)
+    lint               Run golangci-lint (pinned release, .golangci.yml)
+    vuln               Run govulncheck (fails on a reachable known vulnerability)
     generate           Run OpenAPI and protobuf code generation
     clean              Clean build artifacts
     all                Build and test (default)
@@ -213,6 +243,9 @@ main() {
             ;;
         lint)
             lint
+            ;;
+        vuln)
+            vuln
             ;;
         docs)
             docs "${2:-}"

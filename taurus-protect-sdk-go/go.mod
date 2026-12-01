@@ -1,6 +1,6 @@
 module github.com/taurushq-io/taurus-protect-sdk/taurus-protect-sdk-go
 
-go 1.24
+go 1.26.11
 
 require (
 	github.com/google/uuid v1.6.0

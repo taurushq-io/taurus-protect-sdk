@@ -19,7 +19,7 @@ A Go SDK for interacting with the Taurus-PROTECT API, providing secure cryptocur
 
 ### Prerequisites
 
-- Go 1.24 or higher
+- Go 1.26.11 or higher (a supported Go release with current security fixes)
 - Go modules enabled
 
 ### Installation

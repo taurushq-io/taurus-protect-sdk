@@ -76,7 +76,7 @@ cd taurus-protect-sdk-java
 
 ## Go SDK
 
-**Requirements:** Go 1.24+ (runtime), Java 11+ (code generation), protoc + protoc-gen-go (protobuf)
+**Requirements:** Go 1.26.11+ (runtime), Java 11+ (code generation), protoc + protoc-gen-go (protobuf)
 
 ```bash
 cd taurus-protect-sdk-go
@@ -129,7 +129,7 @@ cd taurus-protect-sdk-typescript
 
 | Aspect | Java | Go | Python | TypeScript |
 |--------|------|-----|--------|------------|
-| **Language Version** | Java 8+ | Go 1.24+ | Python 3.9+ | Node.js 18+ |
+| **Language Version** | Java 8+ | Go 1.26.11+ | Python 3.9+ | Node.js 18+ |
 | **Build Tool** | Maven | `go` tool | pip/setuptools | npm |
 | **HTTP Client** | OkHttp | Standard `net/http` | urllib3 | fetch API |
 | **DTO Mapping** | MapStruct (compile-time) | Manual functions | Manual functions + Pydantic models | Manual functions |

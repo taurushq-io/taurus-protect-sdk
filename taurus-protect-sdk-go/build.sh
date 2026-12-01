@@ -5,8 +5,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# Minimum Go version
-MIN_GO_VERSION="1.24"
+# Minimum Go version: the `go` line of go.mod, the only version constraint that applies to
+# applications importing the SDK. Read from go.mod so the two cannot drift.
+MIN_GO_VERSION="$(awk '$1 == "go" { print $2; exit }' go.mod)"
 
 # Colors for output
 RED='\033[0;31m'
@@ -26,7 +27,7 @@ check_go_version() {
     fi
 
     local version
-    version=$(go version | grep -oE 'go[0-9]+\.[0-9]+' | sed 's/go//')
+    version=$(go version | grep -oE 'go[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1 | sed 's/go//')
     if [[ "$(printf '%s\n' "$MIN_GO_VERSION" "$version" | sort -V | head -n1)" != "$MIN_GO_VERSION" ]]; then
         error "Go $MIN_GO_VERSION or higher is required (found $version)"
     fi
